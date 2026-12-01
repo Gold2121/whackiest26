@@ -1,0 +1,19 @@
+{
+  "name": "@whackiest/readme-generator",
+  "version": "1.0.0",
+  "description": "Personalized README generator for wHACKiest",
+  "main": "index.js",
+  "scripts": {
+    "analyze": "node analyze.js",
+    "generate": "node generate.js",
+    "test": "node test.js"
+  },
+  "dependencies": {
+    "ignore": "^5.3.1",
+    "js-yaml": "^4.1.0"
+  },
+  "devDependencies": {},
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

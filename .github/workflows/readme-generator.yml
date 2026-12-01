@@ -1,0 +1,141 @@
+name: 📝 Personalized README Generator
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - '**/*.js'
+      - '**/*.ts'
+      - '**/*.jsx'
+      - '**/*.tsx'
+      - '**/*.py'
+      - '**/*.java'
+      - '**/*.go'
+      - '**/*.rs'
+      - '**/*.json'
+      - '**/*.yaml'
+      - '**/*.yml'
+      - '**/*.md'
+      - '**/*.toml'
+      - 'package.json'
+      - 'requirements.txt'
+      - 'Cargo.toml'
+      - 'go.mod'
+      - 'pom.xml'
+      - 'build.gradle*'
+      - 'pyproject.toml'
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - '**/*.js'
+      - '**/*.ts'
+      - '**/*.jsx'
+      - '**/*.tsx'
+      - '**/*.py'
+      - '**/*.java'
+      - '**/*.go'
+      - '**/*.rs'
+      - '**/*.json'
+      - '**/*.yaml'
+      - '**/*.yml'
+      - '**/*.md'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Force regenerate README even if no changes'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull_requests: write
+
+jobs:
+  generate-readme:
+    name: Generate Personalized README
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    
+    steps:
+      - name: 📥 Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 🔧 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: 📦 Install dependencies
+        run: |
+          cd .github/actions/readme-generator
+          npm ci
+
+      - name: 🧠 Analyze repository
+        id: analyze
+        run: |
+          cd .github/actions/readme-generator
+          node analyze.js "${{ github.workspace }}" > analysis.json
+          cat analysis.json
+          echo "project_type=$(jq -r '.projectType' analysis.json)" >> $GITHUB_OUTPUT
+          echo "technologies=$(jq -r '.technologies | join(\", \")' analysis.json)" >> $GITHUB_OUTPUT
+          echo "key_features=$(jq -r '.keyFeatures | join(\", \")' analysis.json)" >> $GITHUB_OUTPUT
+          echo "has_readme=$(jq -r '.hasReadme' analysis.json)" >> $GITHUB_OUTPUT
+
+      - name: 📄 Generate README
+        id: generate
+        run: |
+          cd .github/actions/readme-generator
+          node generate.js "${{ github.workspace }}" "${{ steps.analyze.outputs.project_type }}" > generated-readme.md
+          cat generated-readme.md
+
+      - name: 📝 Update README
+        if: steps.analyze.outputs.has_readme == 'true' || github.event_name == 'workflow_dispatch'
+        run: |
+          cd "${{ github.workspace }}"
+          cp .github/actions/readme-generator/generated-readme.md README.md
+          
+          # Check if there are changes
+          if git diff --quiet README.md; then
+            echo "README is up to date"
+            echo "changed=false" >> $GITHUB_OUTPUT
+          else
+            echo "README updated"
+            echo "changed=true" >> $GITHUB_OUTPUT
+            
+            # Configure git
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            
+            # Commit changes
+            git add README.md
+            git commit -m "scribble: update personalized README [skip ci]"
+            git push
+
+      - name: 💬 Comment on PR
+        if: github.event_name == 'pull_request' && steps.generate.outputs.changed == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const readme = fs.readFileSync('.github/actions/readme-generator/generated-readme.md', 'utf-8');
+            
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `## 📝 README Preview\n\nThe personalized README has been updated based on your changes:\n\n\`\`\`markdown\n${readme.substring(0, 3000)}\n\`\`\`\n\n*Full README will be committed on merge.*`
+            });
+
+      - name: 📊 Summary
+        run: |
+          echo "## 📝 README Generation Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- **Project Type:** ${{ steps.analyze.outputs.project_type }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Technologies:** ${{ steps.analyze.outputs.technologies }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Key Features:** ${{ steps.analyze.outputs.key_features }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **README Updated:** ${{ steps.generate.outputs.changed }}" >> $GITHUB_STEP_SUMMARY
