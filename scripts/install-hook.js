@@ -24,7 +24,15 @@ exit $?
 function installHook() {
   try {
     // Check if we're in a git repository
-    const repoRoot = execSync('git rev-parse --show-toplevel', { encoding: 'utf-8' }).trim();
+    let repoRoot;
+    try {
+      repoRoot = execSync('git rev-parse --show-toplevel', { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    } catch (gitError) {
+      // Not in a git repo (e.g., during npm install from git) - exit gracefully
+      console.log('⚠️  Not in a git repository. Skipping pre-commit hook installation.');
+      console.log('   Run "npm run install:hook" or "npx whackiest install" in your project to install the hook.');
+      return;
+    }
     
     // Create .whackiest directory in repo root
     const whackiestDir = path.join(repoRoot, '.whackiest');
@@ -63,7 +71,13 @@ function installHook() {
 
 function uninstallHook() {
   try {
-    const repoRoot = execSync('git rev-parse --show-toplevel', { encoding: 'utf-8' }).trim();
+    let repoRoot;
+    try {
+      repoRoot = execSync('git rev-parse --show-toplevel', { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    } catch (gitError) {
+      console.log('⚠️  Not in a git repository. Nothing to uninstall.');
+      return;
+    }
     
     const hookPath = path.join(repoRoot, '.git', 'hooks', 'pre-commit');
     const whackiestDir = path.join(repoRoot, '.whackiest');
