@@ -1,0 +1,42 @@
+{
+  "name": "@whackiest/challenge-solution",
+  "version": "1.0.0",
+  "description": "wHACKiest Brownie Challenge 1 - Intelligent Commit Classification & Personalized README Generation",
+  "main": "index.js",
+  "bin": {
+    "whackiest": "./index.js"
+  },
+  "scripts": {
+    "install:hook": "node scripts/install-hook.js",
+    "uninstall:hook": "node scripts/install-hook.js --uninstall",
+    "test:classifier": "node scripts/commit-classifier.js",
+    "test": "node tests/classifier.test.js",
+    "prepare": "npm run install:hook",
+    "readme:analyze": "node .github/actions/readme-generator/analyze.js .",
+    "readme:generate": "node .github/actions/readme-generator/generate.js .",
+    "auto-readme": "node index.js auto-readme"
+  },
+  "keywords": [
+    "whackiest",
+    "commit-classifier",
+    "readme-generator",
+    "pre-commit-hook",
+    "github-actions",
+    "conventional-commits"
+  ],
+  "author": "wHACKiest Challenge Participant",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/whackiest/brownie-challenge-1"
+  },
+  "bugs": {
+    "url": "https://github.com/whackiest/brownie-challenge-1/issues"
+  },
+  "homepage": "https://github.com/whackiest/brownie-challenge-1#readme",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}
